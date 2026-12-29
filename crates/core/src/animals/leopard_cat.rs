@@ -240,4 +240,19 @@ fn perform(mood: Mood, c: Cue, a: &mut Act) {
             a.snap = 3.4;
         }
         Mood::Emerge => {
-            pop_up
+            pop_up(c, a);
+            a.posture.sink -= 0.22 * hold(t, [0.2, 0.45, 1.1, 1.2]);
+        }
+        _ => {
+            a.posture = sit();
+            wrapped(&mut a.posture, t);
+            let p = &mut a.posture;
+            p.head_pitch = -0.18;
+            p.head_roll = 0.22 * wave(t, 0.6);
+            p.head_yaw = 0.18 * wave(t, 0.3);
+            p.look = 0.4;
+            p.stretch = 1.0 + 0.008 * wave(t, 13.0);
+            a.eyes = Eyes::Happy;
+        }
+    }
+}
