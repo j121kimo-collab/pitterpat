@@ -62,9 +62,9 @@ mod whaleshark;
 mod wolf;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
-pub enum Species {
-    #[default]
+pub enum Species {  
     Cat,
+     #[default]
     LeopardCat,
     Shiba,
     Fox,
