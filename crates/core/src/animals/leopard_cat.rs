@@ -89,9 +89,9 @@ pub fn blueprint() -> Blueprint {
 }
 
 const COATS: &[Coat] = &[
-    coat("formosan", [0xD9A46B, 0xF7EFE2, 0x6B442A, 0x4A2E1B], Pattern::Tabby),
+    coat("formosan_spots", [0xD89B52, 0xFAF1E2, 0x4A2B18, 0x2E1A0F], Pattern::Patches),
+    coat("ochre_tabby", [0xDFAA64, 0xFBF4E8, 0x5A341C, 0x361E11], Pattern::Tabby),
     coat("dusky", [0xB98B5E, 0xF2EAE0, 0x563925, 0x3B2618], Pattern::Patches),
-    coat("ochre", [0xE3B478, 0xFAF3E8, 0x7A4E2F, 0x54341F], Pattern::Tabby),
 ];
 
 const LOAF: Mood = Mood::Trick(0);
