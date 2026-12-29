@@ -94,7 +94,9 @@ impl Model {
         let mut parts = blueprint.parts.clone();
         parts.extend(accessory.parts(&blueprint));
         let (skin, extra) = parts.split_at(blueprint.parts.len());
-        let mut body = surface(skin, cell);
+        // Fine vertex colours for the small spots of the Formosan leopard cat.
+        let skin_cell = if coat.pattern == Pattern::LeopardCat { cell.min(0.0135) } else { cell };
+        let mut body = surface(skin, skin_cell);
         finish(&mut body, &parts, 0..skin.len(), &painter);
         let mut worn = Mesh::default();
         let mut from = skin.len();
@@ -436,6 +438,9 @@ fn step(edge: f32, soft: f32, x: f32) -> f32 {
 }
 
 fn outline_colour(coat: &Coat) -> Vec3 {
+    if coat.pattern == Pattern::LeopardCat {
+        return rgb(0x513725);
+    }
     rgb(0x3A2742).lerp(rgb(coat.dark) * vec3(0.52, 0.44, 0.50), 0.62)
 }
 
@@ -750,6 +755,92 @@ impl Painter {
                     _ => 0.0,
                 };
                 light.lerp(fur, worn)
+            }
+            Pattern::LeopardCat => {
+                // All marks are evaluated in the rest pose, before skinning.
+                let band = |d: f32, r: f32, soft: f32| {
+                    1.0 - step(r, soft, d.abs())
+                };
+                // Offset rows and vary each spot, without animated randomness.
+                let dots = |u: f32, v: f32, sx: f32, sy: f32, r: f32| {
+                    let row = (v / sy).round();
+                    let col_u = u / sx + 0.5 * row.rem_euclid(2.0);
+                    let col = col_u.round();
+                    let seed = (col * 17.31 + row * 43.17).sin();
+                    let dx = (col_u - col - 0.08 * seed) * sx;
+                    let dy = (v / sy - row - 0.08 * (seed * 7.0).sin()) * sy;
+                    let radius = r * (1.0 + 0.13 * seed);
+                    band(vec2(dx / 1.22, dy).length(), radius, 0.005)
+                };
+                if ear {
+                    // Black/dark brown posterior ear with a single cream spot.
+                    let mut back = step(0.08, 0.24, -n.x);
+                    let mut white: f32 = 0.0;
+                    for e in &self.ears {
+                        if e.base.y * p.y <= 0.0 {
+                            continue;
+                        }
+                        let posterior = step(0.08, 0.24, -n.dot(e.front));
+                        back = posterior;
+                        let c = e.base.lerp(e.tip, 0.53);
+                        let q = p - c;
+                        let off = q - e.front * q.dot(e.front);
+                        white = white.max(band(off.length(), e.wide * 0.29, 0.006));
+                    }
+                    fur.lerp(accent, back).lerp(light, white * back)
+                } else if tail {
+                    // Project on the rest tail axis, not the animated world axes.
+                    let axis = self.tail[1] - self.tail[0];
+                    let t = ((p - self.tail[0]).dot(axis) / axis.length_squared().max(0.0025))
+                        .clamp(0.0, 1.0);
+                    let rings = step(0.15, 0.25, (t * 5.0 * std::f32::consts::TAU + 1.7).cos());
+                    let tip = step(0.92, 0.025, t);
+                    fur.lerp(accent, rings.max(tip))
+                } else if head {
+                    let y = local.y.abs();
+                    let crown = step(0.23, 0.10, local.z);
+                    let front = step(-0.35, 0.15, local.x);
+                    let central = band(local.y, 0.065, 0.035);
+                    let lateral = band(y - (0.34 + 0.08 * (1.0 - local.z)), 0.075, 0.035);
+                    let forehead = central.max(lateral) * crown;
+                    let white_stripes = band(y - 0.21, 0.075, 0.035) * crown * front;
+                    let eye_white = (1.0 - step(0.068, 0.013, near_eye)) * front;
+                    let eye = self.eyes[0];
+                    let eye_d = vec2((p.y.abs() - eye.y.abs()) * 0.95, p.z - eye.z).length();
+                    let eyeliner = band(eye_d - 0.047, 0.007, 0.006)
+                        * step(0.30, 0.20, local.x);
+                    // Two curved cheek stripes running from the outer eye to the side.
+                    let cheek_gate = step(0.43, 0.13, y) * step(-0.35, 0.20, local.x);
+                    let cheek_one = band(local.z - (-0.09 - 0.22 * (y - 0.45)), 0.075, 0.035);
+                    let cheek_two = band(local.z - (-0.43 + 0.12 * (y - 0.45)), 0.075, 0.035);
+                    let pale_jaw = step(0.45, 0.15, -local.z) * step(-0.10, 0.30, local.x);
+                    let pale = muzzle.max(pale_jaw).max(white_stripes).max(eye_white);
+                    let stripes = forehead.max(cheek_one.max(cheek_two) * cheek_gate);
+                    fur.lerp(light, pale).lerp(dark, stripes).lerp(accent, eyeliner)
+                } else if torso {
+                    // Angle around the trunk gives actual flank spots, not just top spots.
+                    let az = (p.z - self.centre.z).atan2(p.y.abs().max(0.0001));
+                    let around = az * 0.145;
+                    let side = dots(p.x + 0.014, around, 0.078, 0.062, 0.022);
+                    let dorsal = dots(p.x, p.y, 0.089, 0.068, 0.023);
+                    let top = step(0.60, 0.20, n.z);
+                    let spot = side * (1.0 - top) + dorsal * top;
+                    let spine = band(p.y, 0.017, 0.007) * step(0.60, 0.20, n.z)
+                        * step(-0.30, 0.035, p.x) * (1.0 - step(0.17, 0.035, p.x));
+                    let chest = step(0.36, 0.18, n.x) * (1.0 - step(0.47, 0.045, p.z))
+                        * step(0.065, 0.045, p.x);
+                    let pale = belly.max(chest);
+                    fur.lerp(light, pale).lerp(dark, spot.max(spine) * (1.0 - pale * 0.96))
+                } else if leg {
+                    let side = dots(p.x, p.z, 0.064, 0.065, 0.019);
+                    let front = dots(p.y.abs(), p.z + 0.015, 0.065, 0.066, 0.017);
+                    let mix = step(0.55, 0.25, n.x.abs());
+                    let spot = side * (1.0 - mix) + front * mix;
+                    let paws = sock(0.045) * 0.75;
+                    fur.lerp(light, paws).lerp(dark, spot * (1.0 - paws))
+                } else {
+                    fur
+                }
             }
             Pattern::Leopard => {
                 let near = |dots: &[(f32, f32, f32)], from: Vec3| {
