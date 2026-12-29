@@ -76,13 +76,13 @@ pub fn blueprint() -> Blueprint {
             coats: COATS,
             gait: GaitStyle {
                 strides: &[WALK, TROT, GALLOP],
-                lift: 0.088,
-                max_speed: 4.1,
-                max_turn: 5.1,
-                thrust: 14.2,
+                lift: 0.085,
+                max_speed: 4.0,
+                max_turn: 5.0,
+                thrust: 14.0,
                 ..GaitStyle::PLAIN
             },
-            temperament: Temperament { sleepy: 0.55, wag: 0.16, floppy: 0.28 },
+            temperament: Temperament { sleepy: 0.6, wag: 0.15, floppy: 0.3 },
             voice_hz: 640.0,
         },
     )
@@ -107,7 +107,7 @@ pub const HABITS: Habits = Habits {
     den: Den { kind: Kind::Box, wide: 0.30 },
     moves: &[
         Move::new(LOAF, "Loaf", 7.0).seen(1.0),
-        Move::new(SHRIMP, "Curl into a shrimp", 6.0).seen(1.35),
+        // Move::new(SHRIMP, "Curl into a shrimp", 6.0).seen(1.35),
         Move::new(BISCUITS, "Make biscuits", 5.0).heard(Sound::Happy).seen(1.0),
         Move::new(Mood::Nap, "Curl up and sleep", f32::INFINITY).seen(0.9),
         Move::new(Mood::Play, "Bat the cursor", 1.7).heard(Sound::Play).seen(0.8),
@@ -240,19 +240,4 @@ fn perform(mood: Mood, c: Cue, a: &mut Act) {
             a.snap = 3.4;
         }
         Mood::Emerge => {
-            pop_up(c, a);
-            a.posture.sink -= 0.22 * hold(t, [0.2, 0.45, 1.1, 1.2]);
-        }
-        _ => {
-            a.posture = sit();
-            wrapped(&mut a.posture, t);
-            let p = &mut a.posture;
-            p.head_pitch = -0.18;
-            p.head_roll = 0.22 * wave(t, 0.6);
-            p.head_yaw = 0.18 * wave(t, 0.3);
-            p.look = 0.4;
-            p.stretch = 1.0 + 0.008 * wave(t, 13.0);
-            a.eyes = Eyes::Happy;
-        }
-    }
-}
+            pop_up
