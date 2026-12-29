@@ -31,6 +31,7 @@ mod goldfish;
 pub(crate) mod hedgehog;
 mod horse;
 mod jellyfish;
+mod leopard_cat;
 mod manatee;
 mod manta;
 mod monkey;
@@ -64,6 +65,7 @@ mod wolf;
 pub enum Species {
     #[default]
     Cat,
+    LeopardCat,
     Shiba,
     Fox,
     Bunny,
@@ -116,8 +118,9 @@ pub enum Species {
 }
 
 impl Species {
-    pub const ALL: [Species; 50] = [
+    pub const ALL: [Species; 51] = [
         Species::Cat,
+        Species::LeopardCat,
         Species::Shiba,
         Species::Fox,
         Species::Bunny,
@@ -172,6 +175,7 @@ impl Species {
     pub fn id(self) -> &'static str {
         match self {
             Species::Cat => "cat",
+            Species::LeopardCat => "leopard_cat",
             Species::Shiba => "shiba",
             Species::Fox => "fox",
             Species::Bunny => "bunny",
@@ -235,6 +239,7 @@ impl Species {
     pub fn blueprint(self) -> Blueprint {
         match self {
             Species::Cat => cat::blueprint(),
+            Species::LeopardCat => leopard_cat::blueprint(),
             Species::Shiba => shiba::blueprint(),
             Species::Fox => fox::blueprint(),
             Species::Bunny => bunny::blueprint(),
@@ -377,6 +382,7 @@ impl Species {
     pub fn habits(self) -> &'static Habits {
         match self {
             Species::Cat => &cat::HABITS,
+            Species::LeopardCat => &leopard_cat::HABITS,
             Species::Shiba => &shiba::HABITS,
             Species::Fox => &fox::HABITS,
             Species::Bunny => &bunny::HABITS,
