@@ -107,6 +107,7 @@ pub enum Pattern {
     Mantle,
     Clover,
     Bands,
+    LeopardCat,
 }
 
 #[derive(Clone, Copy, Debug)]
