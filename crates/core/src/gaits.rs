@@ -10,6 +10,7 @@ macro_rules! gait {
 pub fn trained(species: Species) -> Policy {
     let bytes: &[u8] = match species {
         Species::Cat => gait!("cat"),
+        Species::LeopardCat => gait!("cat"),
         Species::Shiba => gait!("shiba"),
         Species::Fox => gait!("fox"),
         Species::Bunny => gait!("bunny"),
